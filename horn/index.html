@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="호른 연습">
+<meta name="theme-color" content="#15120e">
+<title>호른 연습</title>
+<meta name="claude:search" content="호른 연습용 모바일 웹앱. 마이크 튜너와 롱톤 음정 그래프, 옛 조성 호른 파트를 F호른으로 옮기는 이조표, F/B♭ 더블호른 운지표와 대체 운지, 랜덤 음 청음·음정 확인 연습이 있습니다. 어두운 바탕에 황동색 강조, 하단 탭 네 개로 구성된 연습 도구입니다.">
+<style>
+:root{color-scheme:dark;--bg:#15120e;--pn:#201b15;--ln:#3a3127;--ink:#f3ead8;--mut:#a89a82;--br:#d9a845;--ok:#5fd38a;--wn:#f0b43c;--bad:#ff6b4a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left);overflow-x:clip}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--pn);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:0 12px}
+button{cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+button.on{background:var(--br);color:#1a1408;border-color:var(--br);font-weight:700}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut);font-size:14px}
+h2{font-size:17px;margin:0 0 8px}
+.stf{color:var(--ink);fill:currentColor}.stf line{stroke:currentColor;stroke-width:1.2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln);max-width:640px;margin:0 auto}
+h1{font-size:21px;margin:0;flex:1;color:var(--br);letter-spacing:-.01em}
+#mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
+</style>
+<header><h1>호른 연습</h1><button id="mic">마이크 켜기</button></header>
+<div id="warn" class="mut" style="display:none;padding:8px 16px;color:var(--wn);max-width:640px;margin:0 auto"></div>
+
+<style>
+.pane{display:none;padding:16px;max-width:640px;margin:0 auto}.pane.act{display:block}
+#tNote{font-size:96px;line-height:1;font-weight:800;letter-spacing:-.03em;transition:color .15s}
+.meter{position:relative;height:48px;margin:18px 4px 6px;border-radius:8px;background:linear-gradient(90deg,transparent 45%,rgba(95,211,138,.22) 45% 55%,transparent 55%),repeating-linear-gradient(90deg,var(--ln) 0 1px,transparent 1px 10%)}
+.meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--mut)}
+.ptr{position:absolute;top:-6px;bottom:-6px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--br);transition:left .08s,background .15s;z-index:1}
+#lt{width:100%;height:150px;display:block;border-radius:10px;background:#17130f}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;text-align:center}
+.stats b{display:block;font-size:24px}
+</style>
+<section class="pane act" id="p-tun">
+  <div class="card" style="text-align:center">
+    <div id="tNote">–</div>
+    <div id="tSub" class="mut">마이크를 켜고 소리를 내 보세요</div>
+    <div class="meter"><div id="tPtr" class="ptr"></div></div>
+    <div class="row" style="justify-content:space-between"><span class="mut">−50¢</span><span id="tCents" style="font-size:22px;font-weight:700">0¢</span><span class="mut">+50¢</span></div>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button id="mode"></button>
+      <select id="a4" aria-label="기준 A4"></select>
+    </div>
+  </div>
+  <div class="card">
+    <h2>롱톤</h2>
+    <canvas id="lt"></canvas>
+    <div class="stats">
+      <div><span class="mut">유지 시간</span><b id="sDur">0.0s</b></div>
+      <div><span class="mut">평균 음정</span><b id="sAvg">–</b></div>
+      <div><span class="mut">흔들림(±)</span><b id="sSd">–</b></div>
+    </div>
+    <div id="sNote" class="mut" style="margin-top:6px">초록 띠 = ±5¢. 한 음을 길게 불면 기록됩니다.</div>
+  </div>
+  <div class="card">
+    <h2>기준음 (드론)</h2>
+    <div class="row"><select id="drSel" aria-label="기준음"></select><button id="drBtn">재생</button></div>
+    <div class="mut" style="margin-top:6px">F호른 기보 기준으로 선택, 실음으로 재생됩니다.</div>
+  </div>
+</section>
+
+<style>
+.keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.keys button{padding:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:10px 6px;border-bottom:1px solid var(--ln);text-align:left}
+th{color:var(--mut);font-weight:500;font-size:13px}
+tr.sel td{background:rgba(217,168,69,.14)}
+tbody tr{cursor:pointer}
+td.res{font-weight:700;font-size:17px;color:var(--br)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+.pair svg{max-width:100%;height:auto}
+</style>
+<section class="pane" id="p-tp">
+  <div class="card">
+    <h2>원래 악보의 음</h2>
+    <div class="keys" id="tpL"></div>
+    <div class="keys" style="margin-top:6px"><span id="tpA" style="display:contents"></span><select id="tpO" style="grid-column:span 4" aria-label="옥타브"></select></div>
+  </div>
+  <div class="card"><div class="pair" id="tpPair"></div></div>
+  <div class="card" style="padding:6px 10px">
+    <table><thead><tr><th>파트 조성</th><th>F호른으로</th><th>읽는 법</th></tr></thead><tbody id="tpT"></tbody></table>
+    <div class="mut" style="padding:8px 4px">조표가 있으면 조표도 같은 음정만큼 옮깁니다. 고전 작품의 C·B♭은 대부분 바소(낮은 관)입니다.</div>
+  </div>
+</section>
+
+<style>
+.fg{display:inline-flex;align-items:center;gap:4px;padding:4px 9px 4px 5px;border:1px solid var(--ln);border-radius:20px;font-size:13px;white-space:nowrap}
+.fg b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;border:1.5px solid var(--mut);color:var(--mut)}
+.fg b.t{background:var(--ink);border-color:var(--ink);color:#1a1408}
+.fg i{width:13px;height:13px;border-radius:50%;border:2px solid var(--br)}
+.fg i.d{background:var(--br)}
+.fg.bad{opacity:.45}.fg>span{min-width:2.6em}
+.fg.big{font-size:16px;padding:6px 12px 6px 7px;gap:6px}.fg.big b{width:28px;height:28px;font-size:15px}.fg.big i{width:20px;height:20px}
+#fList .it{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--ln);cursor:pointer}
+#fList .it.sel{background:rgba(217,168,69,.14)}
+#fList .nm{font-weight:700;font-size:17px}
+.alts{display:flex;flex-wrap:wrap;gap:6px}
+#fDet{position:sticky;top:0;z-index:2;background:var(--pn)}#fDet svg{flex:none;width:130px;height:121px}#fDet .row{align-items:flex-start}#fDet .row>div{flex:1}#fDet{min-height:252px}
+</style>
+<section class="pane" id="p-fg">
+  <div class="card" id="fDet"></div>
+  <div class="mut" style="margin:-4px 2px 10px">F호른 기보 기준 · <b style="color:var(--ink)">T</b> = 엄지 밸브(B♭ 쪽) · 흐린 것은 음정이 불안정한 배음 · 보통 G4까지 F, G♯4부터 B♭ 쪽</div>
+  <div class="card" style="padding:4px 8px" id="fList"></div>
+</section>
+
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg button{padding:0 6px}#rRng{grid-template-columns:repeat(2,minmax(0,1fr))}#rTol{flex:1}
+#rStaff{display:flex;justify-content:center}
+#rName{font-size:44px;font-weight:800;text-align:center;line-height:1.1}
+#rStat{text-align:center;font-size:18px;min-height:56px;margin-top:8px;font-weight:600}
+.big{min-height:52px;flex:1}
+</style>
+<section class="pane" id="p-rnd">
+  <div class="card">
+    <div id="rStaff"></div>
+    <div id="rName"></div>
+    <div id="rHint" style="text-align:center;margin-top:6px"></div>
+    <div id="rStat" class="mut">마이크를 켜고 시작을 누르세요</div>
+    <div class="row"><button class="big" id="rPlay">정답 듣기</button><button class="big on" id="rNext">시작</button></div>
+    <div id="rScore" class="mut" style="text-align:center;margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>설정</h2>
+    <div class="seg" id="rRng"></div>
+    <div class="seg" style="margin-top:8px">
+      <button id="rNat"></button><button id="rHide"></button><button id="rHintB"></button>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="mut">허용 오차</span><span class="seg" id="rTol"></span></div>
+  </div>
+</section>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0f0d0a;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:none;min-height:62px;color:var(--mut);font-size:15px}
+nav button.on{color:var(--br);background:none;box-shadow:inset 0 3px 0 var(--br)}
+</style>
+<nav>
+  <button class="on" data-p="tun">튜너·롱톤</button>
+  <button data-p="tp">이조표</button>
+  <button data-p="fg">운지표</button>
+  <button data-p="rnd">랜덤음</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const NAT=[0,2,4,5,7,9,11],LET='CDEFGAB';
+const PC=[[0,0],[0,1],[1,0],[2,-1],[2,0],[3,0],[3,1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
+const acc=a=>a>0?'♯'.repeat(a):a<0?'♭'.repeat(-a):'';
+const fromMidi=m=>{const[l,a]=PC[((m%12)+12)%12];return{l,a,o:Math.floor(m/12)-1}};
+const midiOf=n=>12*(n.o+1)+NAT[n.l]+n.a;
+const nm0=n=>LET[n.l]+acc(n.a), nm=n=>nm0(n)+n.o;
+const trans=(n,s,t)=>{let L=n.l+s;const o=n.o+Math.floor(L/7);L=((L%7)+7)%7;return{l:L,o,a:midiOf(n)+t-(12*(o+1)+NAT[L])}};
+
+let S={a4:440,mode:'w',tol:15,nat:1,rng:'mid',hide:0,hint:1};
+try{Object.assign(S,JSON.parse(localStorage.getItem('hornS')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('hornS',JSON.stringify(S))}catch(e){}};
+
+/* 오선 */
+function staff(n,w=150){
+  const d=n.l+7*n.o,tr=d>=28,y=80-(d-(tr?30:18))*5,x=w*.64;
+  let s=`<svg class="stf" viewBox="0 -10 ${w} 140" width="${w}" height="${w*140/150|0}" role="img" aria-label="${nm(n)}">`;
+  for(let i=0;i<5;i++)s+=`<line x1="2" x2="${w-2}" y1="${40+i*10}" y2="${40+i*10}"/>`;
+  s+=tr?`<text x="4" y="88" font-size="60">𝄞</text>`:`<text x="6" y="73" font-size="40">𝄢</text>`;
+  for(let yy=90;yy<=y+.1;yy+=10)s+=`<line x1="${x-15}" x2="${x+15}" y1="${yy}" y2="${yy}"/>`;
+  for(let yy=30;yy>=y-.1;yy-=10)s+=`<line x1="${x-15}" x2="${x+15}" y1="${yy}" y2="${yy}"/>`;
+  if(n.a)s+=`<text x="${x-30}" y="${y+7}" font-size="22">${acc(n.a)}</text>`;
+  return s+`<ellipse cx="${x}" cy="${y}" rx="7.5" ry="5.5" transform="rotate(-20 ${x} ${y})"/></svg>`;
+}
+
+/* 운지 계산: 배음 × 밸브 조합 */
+const COMB=[['',0,0],['2',1,1],['1',2,2],['12',3,3],['23',4,4],['13',5,5],['123',6,6],['3',3,7]];
+const HS=[0,0,12,19,24,28,31,34,36,38,40,42,43,45,46,47,48];
+const fcache={};
+function fings(m){
+  if(fcache[m])return fcache[m];
+  const out=[];
+  for(const[side,base,hmax]of[['F',36,16],['T',41,12]])
+    for(let h=2;h<=hmax;h++)for(const[v,s,r]of COMB)if(base+HS[h]-s===m){
+      const bad=[7,11,13,14].includes(h);
+      out.push({side,v,h,bad,sc:r+(bad?50:0)+((side==='F')!==(m<=67)?20:0)+(side==='T'&&h===5&&m<72?4:0)});
+    }
+  return fcache[m]=out.sort((a,b)=>a.sc-b.sc);
+}
+const fg=(f,big)=>`<span class="fg${f.bad?' bad':''}${big?' big':''}" title="${f.h}배음"><b class="${f.side==='T'?'t':''}">${f.side}</b>${[1,2,3].map(k=>`<i class="${f.v.includes(k)?'d':''}"></i>`).join('')}<span>${f.v?f.v.split('').join('·'):'0'}</span></span>`;
+
+/* 오디오 */
+let ac,an,buf,micOn=false,stream,drone=null;
+const AC=()=>{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac};
+const hz=cm=>S.a4*2**((cm-69)/12);
+function tone(cm,dur=1.4){
+  const c=AC(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+  o.type='triangle';o.frequency.value=hz(cm);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.05);g.gain.setValueAtTime(.3,t+dur-.2);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05);
+}
+function detect(b,sr){
+  let n=b.length,r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];
+  if(Math.sqrt(r/n)<.01)return -1;
+  let r1=0,r2=n-1;const th=.2;
+  for(let i=0;i<n/2;i++)if(Math.abs(b[i])<th){r1=i;break}
+  for(let i=1;i<n/2;i++)if(Math.abs(b[n-i])<th){r2=n-i;break}
+  b=b.subarray(r1,r2);n=b.length;
+  const c=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<n-i;j++)s+=b[j]*b[j+i];c[i]=s}
+  let d=0;while(d<n-1&&c[d]>c[d+1])d++;
+  let mx=-1,p=-1;for(let i=d;i<n;i++)if(c[i]>mx){mx=c[i];p=i}
+  if(p<1||p>=n-1)return -1;
+  const x1=c[p-1],x2=c[p],x3=c[p+1],A=(x1+x3-2*x2)/2,B=(x3-x1)/2;
+  return sr/(A?p-B/(2*A):p);
+}
+async function micToggle(){
+  if(micOn){micOn=false;stream&&stream.getTracks().forEach(t=>t.stop());$('#mic').textContent='마이크 켜기';$('#mic').classList.remove('on');return}
+  try{
+    AC();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(an.fftSize);
+    micOn=true;$('#mic').textContent='마이크 끄기';$('#mic').classList.add('on');requestAnimationFrame(tick);
+  }catch(e){warn('마이크를 사용할 수 없습니다. 브라우저 설정에서 마이크 권한을 허용해 주세요.')}
+}
+const warn=t=>{const w=$('#warn');w.textContent=t;w.style.display='block'};
+if(!window.isSecureContext||!navigator.mediaDevices)warn('마이크는 https 주소에서 열었을 때만 동작합니다. (이조표·운지표는 그대로 사용 가능)');
+
+let fs=[],hist=[],lt=null,cur='tun';
+function tick(){
+  if(!micOn)return;requestAnimationFrame(tick);
+  an.getFloatTimeDomainData(buf);
+  let f=detect(buf,ac.sampleRate);const now=performance.now();
+  if(f<45||f>1400)f=-1;
+  if(f>0){fs.push(f);if(fs.length>5)fs.shift()}else fs=[];
+  let info=null;
+  if(fs.length>=3){const sf=[...fs].sort((a,b)=>a-b)[fs.length>>1],n=69+12*Math.log2(sf/S.a4),m=Math.round(n);info={f:sf,m,c:(n-m)*100}}
+  if(cur==='tun')tun(info,now);
+  if(cur==='rnd')rndUpd(info,now);
+}
+
+/* 튜너 & 롱톤 */
+const col=c=>Math.abs(c)<=5?'var(--ok)':Math.abs(c)<=15?'var(--wn)':'var(--bad)';
+const sgn=c=>(c>0?'+':c<0?'−':'')+Math.abs(Math.round(c))+'¢';
+function tun(info,now){
+  if(info){
+    const dm=S.mode==='w'?info.m+7:info.m,n=fromMidi(dm),c=info.c;
+    $('#tNote').textContent=nm0(n);$('#tNote').style.color=col(c);
+    $('#tSub').textContent=`${n.o}옥타브 · ${info.f.toFixed(1)} Hz · ${S.mode==='w'?'실음 '+nm(fromMidi(info.m)):'F호른 기보 '+nm(fromMidi(info.m+7))}`;
+    $('#tPtr').style.left=(50+Math.max(-50,Math.min(50,c)))+'%';$('#tPtr').style.background=col(c);
+    $('#tCents').textContent=sgn(c);
+    if(!lt||lt.m!==info.m||now-lt.last>400)lt={m:info.m,t0:now,v:[],last:now};
+    lt.v.push(c);lt.last=now;
+  }else $('#tNote').style.color='var(--mut)';
+  hist.push({t:now,c:info?info.c:null});while(hist.length&&hist[0].t<now-15000)hist.shift();
+  draw(now);
+  if(lt&&lt.v.length>5){
+    const v=lt.v,mean=v.reduce((a,b)=>a+b,0)/v.length,sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/v.length);
+    $('#sDur').textContent=((lt.last-lt.t0)/1000).toFixed(1)+'s';
+    $('#sAvg').textContent=sgn(mean);$('#sAvg').style.color=col(mean);
+    $('#sSd').textContent=sd.toFixed(1)+'¢';
+    $('#sNote').textContent=(now-lt.last>400?'마지막 롱톤: ':'진행 중: ')+nm(fromMidi(S.mode==='w'?lt.m+7:lt.m))+(S.mode==='w'?' (F호른 기보)':' (실음)');
+  }
+}
+function draw(now){
+  const cv=$('#lt'),w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;
+  if(cv.width!==w*r){cv.width=w*r;cv.height=h*r}
+  const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+  const Y=c=>h/2-c/50*(h/2);
+  x.fillStyle='rgba(95,211,138,.18)';x.fillRect(0,Y(5),w,Y(-5)-Y(5));
+  x.strokeStyle='#3a3127';x.lineWidth=1;[-25,25].forEach(c=>{x.beginPath();x.moveTo(0,Y(c));x.lineTo(w,Y(c));x.stroke()});
+  x.strokeStyle='#d9a845';x.lineWidth=2;x.beginPath();let pen=false;
+  for(const p of hist){if(p.c===null){pen=false;continue}const px=(p.t-(now-15000))/15000*w,py=Y(Math.max(-50,Math.min(50,p.c)));pen?x.lineTo(px,py):x.moveTo(px,py);pen=true}
+  x.stroke();
+}
+function renderMode(){
+  $('#mode').textContent=S.mode==='w'?'표기: F호른 기보':'표기: 실음(콘서트)';
+}
+$('#mode').onclick=()=>{S.mode=S.mode==='w'?'c':'w';save();renderMode()};
+$('#a4').innerHTML=[438,439,440,441,442,443,444,445,446].map(v=>`<option value="${v}">A4 = ${v} Hz</option>`).join('');
+$('#a4').value=S.a4;$('#a4').onchange=e=>{S.a4=+e.target.value;save();if(drone)drone.o.frequency.value=hz(drone.cm)};
+$('#drSel').innerHTML=Array.from({length:12},(_,pc)=>`<option value="${pc}">${nm0(fromMidi(pc))} (실음 ${nm0(fromMidi(pc+5))})</option>`).join('');
+const droneCm=()=>53+(+$('#drSel').value);
+$('#drBtn').onclick=()=>{
+  if(drone){drone.g.gain.setTargetAtTime(0,ac.currentTime,.05);drone.o.stop(ac.currentTime+.3);drone=null;$('#drBtn').textContent='재생';$('#drBtn').classList.remove('on');return}
+  const c=AC(),o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth';lp.frequency.value=900;g.gain.value=0;g.gain.setTargetAtTime(.12,c.currentTime,.1);
+  const cm=droneCm();o.frequency.value=hz(cm);o.connect(lp).connect(g).connect(c.destination);o.start();
+  drone={o,g,cm};$('#drBtn').textContent='정지';$('#drBtn').classList.add('on');
+};
+$('#drSel').onchange=()=>{if(drone){drone.cm=droneCm();drone.o.frequency.value=hz(drone.cm)}};
+
+/* 이조표 */
+const KEYS=[['C 알토 · 실음',4,7],['B 알토',3,6],['B♭ 알토',3,5],['A',2,4],['G',1,2],['F',0,0],['E',-1,-1],['E♭',-1,-2],['D',-2,-3],['D♭',-2,-4],['C 바소',-3,-5],['B 바소',-4,-6],['B♭ 바소',-4,-7],['A 바소',-5,-8],['A♭ 바소',-5,-9]];
+const Q={2:{1:'단',2:'장'},3:{3:'단',4:'장'},4:{5:'완전',6:'증'},5:{6:'감',7:'완전'},6:{8:'단',9:'장'}};
+const ivn=(s,t)=>!s&&!t?'그대로':`${Q[Math.abs(s)+1][Math.abs(t)]}${Math.abs(s)+1}도 ${t>0?'위':'아래'}`;
+let T={l:0,a:0,o:5,k:7};
+$('#tpO').innerHTML=[3,4,5,6].map(o=>`<option value="${o}">${o}옥타브</option>`).join('');
+function renderTp(){
+  $('#tpL').innerHTML=[...LET].map((c,i)=>`<button data-l="${i}" class="${T.l===i?'on':''}">${c}</button>`).join('');
+  $('#tpA').innerHTML=[[-1,'♭'],[0,'♮'],[1,'♯']].map(([a,s])=>`<button data-a="${a}" class="${T.a===a?'on':''}">${s}</button>`).join('');
+  $('#tpO').value=T.o;
+  const src={l:T.l,a:T.a,o:T.o};
+  $('#tpT').innerHTML=KEYS.map(([k,s,t],i)=>`<tr data-k="${i}" class="${T.k===i?'sel':''}"><td>${k}</td><td class="res">${nm(trans(src,s,t))}</td><td class="mut">${ivn(s,t)}</td></tr>`).join('');
+  const [k,s,t]=KEYS[T.k],r=trans(src,s,t);
+  $('#tpPair').innerHTML=`<div><div class="mut">${k} 파트</div>${staff(src)}<b>${nm(src)}</b></div><div><div class="mut">F호른으로</div>${staff(r)}<b style="color:var(--br)">${nm(r)}</b></div>`;
+}
+$('#tpL').onclick=e=>{const b=e.target.closest('[data-l]');if(b){T.l=+b.dataset.l;renderTp()}};
+$('#tpA').onclick=e=>{const b=e.target.closest('[data-a]');if(b){T.a=+b.dataset.a;renderTp()}};
+$('#tpO').onchange=e=>{T.o=+e.target.value;renderTp()};
+$('#tpT').onclick=e=>{const r=e.target.closest('[data-k]');if(r){T.k=+r.dataset.k;renderTp()}};
+
+/* 운지표 */
+let F=60;
+function renderFg(){
+  const fl=fings(F),n=fromMidi(F);
+  $('#fDet').innerHTML=`<div class="row" style="flex-wrap:nowrap;gap:12px">${staff(n,130)}<div><div style="font-size:30px;font-weight:800">${nm(n)} <span class="mut" style="font-weight:400">실음 ${nm(fromMidi(F-7))}</span></div><div style="margin:6px 0">${fl[0]?fg(fl[0],1):'–'}</div></div></div><div class="mut" style="margin:4px 0 6px">대체 운지</div><div class="alts">${fl.slice(1,5).map(f=>fg(f)).join('')||'<span class="mut">없음</span>'}</div>`;
+  let s='';for(let m=84;m>=42;m--){const l=fings(m);s+=`<div class="it${m===F?' sel':''}" data-m="${m}"><span class="nm">${nm(fromMidi(m))}</span><span class="alts">${l[0]?fg(l[0]):''}</span><span class="mut">${l.length>1?'+'+(l.length-1):''}</span></div>`}
+  $('#fList').innerHTML=s;
+}
+$('#fList').onclick=e=>{const r=e.target.closest('[data-m]');if(r){F=+r.dataset.m;renderFg()}};
+
+/* 랜덤음 */
+const RNG={low:['저음',43,60],mid:['중음',60,72],high:['고음',72,84],all:['전체',42,84]};
+let R={t:null,hs:0,cs:[],done:false,ok:0,n:0,sum:0};
+function renderRndSet(){
+  $('#rRng').innerHTML=Object.entries(RNG).map(([k,[l,a,b]])=>`<button data-r="${k}" class="${S.rng===k?'on':''}">${l} ${nm(fromMidi(a))}–${nm(fromMidi(b))}</button>`).join('');
+  $('#rNat').textContent=S.nat?'자연음만':'반음 포함';
+  $('#rHide').textContent=S.hide?'음이름 숨김':'음이름 표시';
+  $('#rHintB').textContent=S.hint?'운지 힌트 켬':'운지 힌트 끔';
+  $('#rTol').innerHTML=[10,15,25].map(v=>`<button data-t="${v}" class="${S.tol===v?'on':''}">±${v}¢</button>`).join('');
+}
+function renderRnd(){
+  if(R.t===null)return;
+  const n=fromMidi(R.t),f=fings(R.t)[0];
+  $('#rStaff').innerHTML=staff(n,220);
+  $('#rName').textContent=S.hide&&!R.done?'?':nm(n);
+  $('#rHint').innerHTML=S.hint&&f?fg(f,1):'';
+  $('#rScore').textContent=R.n?`성공 ${R.ok} / ${R.n}${R.ok?` · 평균 오차 ${(R.sum/R.ok).toFixed(1)}¢`:''}`:'';
+}
+function next(){
+  const[,a,b]=RNG[S.rng];let pool=[];
+  for(let m=a;m<=b;m++)if(!S.nat||NAT.includes(m%12))if(m!==R.t)pool.push(m);
+  R.t=pool[Math.random()*pool.length|0];R.hs=0;R.cs=[];R.done=false;R.n++;
+  $('#rNext').textContent='건너뛰기';$('#rNext').classList.remove('on');
+  stat(micOn?'이 음을 불어 보세요':'위의 "마이크 켜기"를 눌러 주세요','var(--mut)');renderRnd();
+}
+const stat=(t,c)=>{const s=$('#rStat');s.textContent=t;s.style.color=c};
+function rndUpd(info,now){
+  if(R.t===null||R.done)return;
+  if(!info){R.hs=0;R.cs=[];return}
+  const wm=info.m+7,c=info.c;
+  if(wm===R.t&&Math.abs(c)<=S.tol){
+    if(!R.hs)R.hs=now;R.cs.push(c);stat('좋아요, 그대로 유지…','var(--wn)');
+    if(now-R.hs>600){
+      const avg=R.cs.reduce((a,b)=>a+b,0)/R.cs.length;R.done=true;R.ok++;R.sum+=Math.abs(avg);
+      stat(`정확해요! 평균 ${sgn(avg)}`,'var(--ok)');renderRnd();setTimeout(()=>{if(R.done&&cur==='rnd')next()},1400);
+    }
+  }else{
+    R.hs=0;R.cs=[];
+    if(wm===R.t)stat(`음은 맞아요 · ${c>0?'높음':'낮음'} ${sgn(c)}`,'var(--wn)');
+    else if((wm-R.t)%12===0)stat(`옥타브가 달라요 (${nm(fromMidi(wm))})`,'var(--bad)');
+    else stat(`지금: ${nm(fromMidi(wm))}`,'var(--bad)');
+  }
+}
+$('#rNext').onclick=()=>next();
+$('#rPlay').onclick=()=>{if(R.t!==null)tone(R.t-7)};
+$('#rRng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.rng=b.dataset.r;save();renderRndSet()}};
+$('#rTol').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.tol=+b.dataset.t;save();renderRndSet()}};
+$('#rNat').onclick=()=>{S.nat=S.nat?0:1;save();renderRndSet()};
+$('#rHide').onclick=()=>{S.hide=S.hide?0:1;save();renderRndSet();renderRnd()};
+$('#rHintB').onclick=()=>{S.hint=S.hint?0:1;save();renderRndSet();renderRnd()};
+
+/* 탭 */
+document.querySelector('nav').onclick=e=>{
+  const b=e.target.closest('[data-p]');if(!b)return;cur=b.dataset.p;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('act',p.id==='p-'+cur));
+  window.scrollTo(0,0);
+};
+$('#mic').onclick=micToggle;
+
+renderMode();renderTp();renderFg();renderRndSet();
+}
+</script>
+</body>
+</html>
