@@ -231,9 +231,13 @@ async function micToggle(){
     AC();
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(an.fftSize);
-    micOn=true;$('#mic').textContent='마이크 끄기';$('#mic').classList.add('on');requestAnimationFrame(tick);
+    micOn=true;$('#mic').textContent='마이크 끄기';$('#mic').classList.add('on');requestAnimationFrame(tick);wake();
   }catch(e){warn('마이크를 사용할 수 없습니다. 브라우저 설정에서 마이크 권한을 허용해 주세요.')}
 }
+let wl=null;
+async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+document.addEventListener('pointerdown',wake);wake();
 const warn=t=>{const w=$('#warn');w.textContent=t;w.style.display='block'};
 if(!window.isSecureContext||!navigator.mediaDevices)warn('마이크는 https 주소에서 열었을 때만 동작합니다. (이조표·운지표는 그대로 사용 가능)');
 
@@ -297,7 +301,7 @@ $('#drBtn').onclick=()=>{
   const c=AC(),o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();
   o.type='sawtooth';lp.frequency.value=900;g.gain.value=0;g.gain.setTargetAtTime(.12,c.currentTime,.1);
   const cm=droneCm();o.frequency.value=hz(cm);o.connect(lp).connect(g).connect(c.destination);o.start();
-  drone={o,g,cm};$('#drBtn').textContent='정지';$('#drBtn').classList.add('on');
+  drone={o,g,cm};wake();$('#drBtn').textContent='정지';$('#drBtn').classList.add('on');
 };
 $('#drSel').onchange=()=>{if(drone){drone.cm=droneCm();drone.o.frequency.value=hz(drone.cm)}};
 
